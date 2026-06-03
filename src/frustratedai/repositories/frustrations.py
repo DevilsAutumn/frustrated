@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -39,19 +41,21 @@ class FrustrationRepository:
         return grouped
 
     async def increment_reaction(self, frustration_id: str, reaction_name: str) -> None:
-        result = await self.session.execute(
-            select(Reaction).where(
-                Reaction.frustration_id == frustration_id,
-                Reaction.reaction == reaction_name,
-            )
+        # Atomic upsert: a read-modify-write here loses increments under
+        # concurrency and, on Postgres, races two INSERTs into a unique-constraint
+        # violation. "INSERT ... ON CONFLICT DO UPDATE SET count = count + 1" lets
+        # the database serialize concurrent reactions into a correct running total.
+        insert = pg_insert if self.session.bind.dialect.name == "postgresql" else sqlite_insert
+        stmt = insert(Reaction).values(
+            frustration_id=frustration_id,
+            reaction=reaction_name,
+            count=1,
         )
-        reaction = result.scalar_one_or_none()
-        if reaction:
-            reaction.count += 1
-            return
-        self.session.add(
-            Reaction(frustration_id=frustration_id, reaction=reaction_name, count=1)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[Reaction.frustration_id, Reaction.reaction],
+            set_={"count": Reaction.count + 1},
         )
+        await self.session.execute(stmt)
 
     async def total_count(self) -> int:
         return int(await self.session.scalar(select(func.count(FrustrationEntry.id))) or 0)
@@ -62,6 +66,22 @@ class FrustrationRepository:
         )
         return float(value or 0)
 
-    async def all_tags(self) -> list[list[str]]:
-        result = await self.session.execute(select(FrustrationEntry.tags))
-        return list(result.scalars().all())
+    async def top_tags(self, limit: int = 8) -> list[tuple[str, int]]:
+        # Count tag frequencies in the database instead of loading every row's
+        # tags into Python. The tags live in a JSON array column, so the
+        # set-returning function differs by dialect.
+        if self.session.bind.dialect.name == "postgresql":
+            tag = func.json_array_elements_text(FrustrationEntry.tags).column_valued("tag")
+        else:  # sqlite (and anything else exposing json_each)
+            tag = func.json_each(FrustrationEntry.tags).table_valued(
+                "value", joins_implicitly=True
+            ).c.value
+        stmt = (
+            select(tag.label("tag"), func.count().label("n"))
+            .select_from(FrustrationEntry)
+            .group_by(tag)
+            .order_by(func.count().desc(), tag.asc())
+            .limit(limit)
+        )
+        rows = await self.session.execute(stmt)
+        return [(row.tag, int(row.n)) for row in rows]

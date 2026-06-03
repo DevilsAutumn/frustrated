@@ -1,28 +1,44 @@
+"""Request-scoped resources injected into handlers.
+
+The services depend on the per-request session resource, so Quater resolves the
+session once and builds each service on top of it — the framework's
+"resources that depend on other resources". ``CurrentUser`` reads the object the
+authenticator already loaded into ``AuthContext.payload``, so a protected
+handler gets the signed-in user without a second query.
+"""
+
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from typing import Annotated, cast
 
 from quater import Request, Resource
 
+from frustratedai.db.session import SessionDep
+from frustratedai.schemas import UserSession
 from frustratedai.services.auth import AuthService
 from frustratedai.services.frustrations import FrustrationService
 
 
-async def auth_service_resource(request: Request) -> AsyncIterator[AuthService]:
-    await ensure_database_ready(request)
-    yield request.app.state.auth_service
+def provide_auth_service(session: SessionDep) -> AuthService:
+    return AuthService(session)
 
 
-async def frustration_service_resource(request: Request) -> AsyncIterator[FrustrationService]:
-    await ensure_database_ready(request)
-    yield request.app.state.frustration_service
+def provide_frustration_service(session: SessionDep) -> FrustrationService:
+    return FrustrationService(session)
 
 
-async def ensure_database_ready(request: Request) -> None:
-    if request.app.state.auto_create_tables and not request.app.state.database_ready:
-        await request.app.state.db.create_tables()
-        request.app.state.database_ready = True
+async def provide_current_user(request: Request) -> UserSession:
+    assert request.auth is not None, "current user requires an authenticated surface"
+    return cast(UserSession, request.auth.payload)
 
 
-auth_service = Resource(auth_service_resource)
-frustration_service = Resource(frustration_service_resource)
+# The services hold the per-request session, so they are function-scoped too:
+# a request-scoped resource may not depend on a function-scoped one. CurrentUser
+# only reads AuthContext.payload (no session), so it stays request-scoped.
+auth_service_resource = Resource(provide_auth_service, scope="function")
+frustration_service_resource = Resource(provide_frustration_service, scope="function")
+current_user_resource = Resource(provide_current_user)
+
+AuthServiceDep = Annotated[AuthService, auth_service_resource]
+FrustrationServiceDep = Annotated[FrustrationService, frustration_service_resource]
+CurrentUser = Annotated[UserSession, current_user_resource]

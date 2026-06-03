@@ -56,3 +56,8 @@ class Settings:
             debug=debug,
             auto_create_tables=os.getenv("FRUSTRATEDAI_AUTO_CREATE_TABLES", "0") == "1",
         )
+
+
+# Read once at import, like a FastAPI ``settings`` singleton. Tests override the
+# per-request database on ``app.state`` rather than rebuilding configuration.
+settings = Settings.from_env()

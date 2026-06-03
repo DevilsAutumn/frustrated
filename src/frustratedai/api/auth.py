@@ -1,10 +1,19 @@
+"""Per-surface authentication.
+
+Quater runs exactly one authenticator per request, chosen by the call source.
+The HTTP API trusts session tokens minted at login; the agent surfaces (MCP and
+CLI) trust the long-lived agent token. Both do the cheap header check first,
+then resolve the request's :class:`AuthService` — sharing the same session the
+handler will use — and stash the loaded user in ``AuthContext.payload`` so the
+handler can read it back without re-querying.
+"""
+
 from __future__ import annotations
 
-from collections.abc import Callable
+from quater import AuthConfig, AuthContext, HTTPError, Request
 
-from quater import AuthContext, AuthRequest, HTTPError
-
-from frustratedai.services.auth import AuthService
+from frustratedai.api.dependencies import auth_service_resource
+from frustratedai.schemas import UserSession
 
 
 def extract_bearer(value: str | None) -> str | None:
@@ -15,48 +24,46 @@ def extract_bearer(value: str | None) -> str | None:
     return value.strip()
 
 
-def build_surface_auth(auth_service: AuthService) -> Callable[[AuthRequest], object]:
-    async def surface_auth(request: AuthRequest) -> AuthContext:
-        token = extract_bearer(request.headers.get("authorization"))
-        if not token:
-            raise HTTPError("MCP and CLI access requires a bearer token.", status_code=401)
+def _context(user: UserSession, request: Request) -> AuthContext:
+    return AuthContext(
+        subject=user.id,
+        payload=user,
+        metadata={
+            "email": user.email,
+            "display_name": user.display_name,
+            "path": request.path,
+        },
+    )
 
-        user = await auth_service.authenticate_api_token(token)
-        if user:
-            return AuthContext(
-                subject=user.id,
-                metadata={
-                    "email": user.email,
-                    "display_name": user.display_name,
-                    "path": request.path,
-                },
-            )
+
+async def authenticate_api(request: Request) -> AuthContext:
+    """HTTP API surface: a browser session token from login."""
+
+    token = extract_bearer(request.headers.get("authorization"))
+    if not token:
+        raise HTTPError("Authentication required.", status_code=401)
+    auth = await request.resolve(auth_service_resource)
+    user = await auth.authenticate_session(token)
+    if user is None:
+        raise HTTPError("Authentication required.", status_code=401)
+    return _context(user, request)
+
+
+async def authenticate_agent(request: Request) -> AuthContext:
+    """MCP and CLI surfaces: the long-lived agent token."""
+
+    token = extract_bearer(request.headers.get("authorization"))
+    if not token:
+        raise HTTPError("MCP and CLI access requires a bearer token.", status_code=401)
+    auth = await request.resolve(auth_service_resource)
+    user = await auth.authenticate_api_token(token)
+    if user is None:
         raise HTTPError("MCP and CLI access requires a valid bearer token.", status_code=401)
+    return _context(user, request)
 
-    return surface_auth
 
-
-def build_route_auth(auth_service: AuthService) -> Callable[[AuthRequest], object]:
-    async def route_auth(request: AuthRequest) -> AuthContext:
-        token = extract_bearer(request.headers.get("authorization"))
-        if not token:
-            raise HTTPError("Authentication required.", status_code=401)
-
-        if request.context.source == "api":
-            user = await auth_service.authenticate_session(token)
-        else:
-            user = await auth_service.authenticate_api_token(token)
-
-        if user is None:
-            raise HTTPError("Authentication required.", status_code=401)
-
-        return AuthContext(
-            subject=user.id,
-            metadata={
-                "email": user.email,
-                "display_name": user.display_name,
-                "path": request.path,
-            },
-        )
-
-    return route_auth
+def build_auth() -> list[AuthConfig]:
+    return [
+        AuthConfig(authenticate_api, surfaces=["api"], name="session"),
+        AuthConfig(authenticate_agent, surfaces=["mcp", "cli"], name="agent-token"),
+    ]
