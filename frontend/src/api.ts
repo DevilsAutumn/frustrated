@@ -86,6 +86,8 @@ export const api = {
       body,
     }),
   me: (token: string) => apiRequest<UserSession>('/api/me', { token }),
+  logout: (token: string) =>
+    apiRequest<{ status: string }>('/api/auth/logout', { method: 'POST', token }),
   rotateToken: (token: string) =>
     apiRequest<{ api_token: string }>('/api/me/api-token', { method: 'POST', token }),
   feed: () => apiRequest<{ items: Frustration[] }>('/api/frustrations'),

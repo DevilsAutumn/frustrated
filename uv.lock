@@ -135,7 +135,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.31.0" },
     { name = "msgspec", specifier = ">=0.19.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
-    { name = "quater", specifier = ">=0.1.0a1" },
+    { name = "quater", specifier = ">=0.1.0b1" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0" },
 ]
 
@@ -518,20 +518,20 @@ wheels = [
 
 [[package]]
 name = "quater"
-version = "0.1.0a1"
+version = "0.1.0b1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "granian", extra = ["reload"] },
     { name = "msgspec" },
     { name = "swagger-ui-bundle" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ab/05/046dc59e545ee969e9f5f1596b213987e03156cf1887632f7d52b2f28d2e/quater-0.1.0a1.tar.gz", hash = "sha256:31b432e29cc5a38e19ed8e0b6fcb2056a84b9180954592378505e7ab168d705a", size = 362713, upload-time = "2026-05-18T13:19:40.472Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/49/8b/596b55f2401b7185b4b4819f074b761c50494165a6945278d7e60d1481cc/quater-0.1.0b1.tar.gz", hash = "sha256:86022e136c3e354e6cc3451b8067113d00a21b6a5d8419d20aa9438e77fad550", size = 466339, upload-time = "2026-06-03T15:13:27.001Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/24/a0/a511b90f4495aa28b2710ed6e76f751afc1a404cd84bf711460628caa275/quater-0.1.0a1-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:3040b20b4ad26510b4dd81bd112829b957f049784a5a97132133571a5252bc4a", size = 347447, upload-time = "2026-05-18T13:19:33.212Z" },
-    { url = "https://files.pythonhosted.org/packages/71/66/c2a9e9b76407482bca4a05d08807c6d9e4620c4c602ffa7ee92792b8bf8f/quater-0.1.0a1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:23c6ef42cce5a1b8ab8bd927ab5b96c33b8e1104b108929db7178fce3adeefcd", size = 339956, upload-time = "2026-05-18T13:19:34.729Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/cc/35bccb7999446d6678e8ac8d96e70c07687b74aa04f06a70d072a3f8798c/quater-0.1.0a1-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:da52f75f6964a2b6a8a5ca6584655866efb3b0a658747ba4a6a769f7537c755d", size = 358897, upload-time = "2026-05-18T13:19:36.078Z" },
-    { url = "https://files.pythonhosted.org/packages/44/78/507e9667cba51fe571fa1ae25d7e888d033c10c40682ae31e717bef50dd4/quater-0.1.0a1-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:47bed784426768a53d92fd4413bce932d9be6fc484a689a84fc07a7e16d38a5a", size = 370538, upload-time = "2026-05-18T13:19:37.243Z" },
-    { url = "https://files.pythonhosted.org/packages/c3/9e/13c8c10991a561c9d6bed3b9712158bea417a23452bd3ab764c95e494896/quater-0.1.0a1-cp311-abi3-win_amd64.whl", hash = "sha256:1c89bfdaaebbe17d771a128416d991fbb8781825d335865bfa493e7752dfc857", size = 269474, upload-time = "2026-05-18T13:19:39.097Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/7c/d62516c0bd8baaf579ebd69ecb22c086ffa764594d09dec7007c6688273b/quater-0.1.0b1-cp311-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6c25ccccde91772c80a82e9ad181cb5cf7a36546baefb482cd3eb33beb1307f9", size = 360215, upload-time = "2026-06-03T15:13:18.691Z" },
+    { url = "https://files.pythonhosted.org/packages/86/60/efeafc64725babb36cece71a14c7016e7f89ba65e8fea1709de8b9056f35/quater-0.1.0b1-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:bb90fe2cde34fed93018ad1bfa6bafe48d9ec88a95bc2255580b5d53c5e34936", size = 352713, upload-time = "2026-06-03T15:13:20.607Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/a8/132f766aa3a092eda7b765cf1b84948c47137ecd54992e188ddc8ba5eb97/quater-0.1.0b1-cp311-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:896d8d649751c7ce0b9b653286cf59a51d865c8d2dbf737e6d7a35853e18d9a8", size = 372107, upload-time = "2026-06-03T15:13:22.035Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/64/dccd576ca492a3816a83c584fe75540b2dcf96000fe4671ec38423ee7dcd/quater-0.1.0b1-cp311-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:4527a54aa12a465f48acb2668a1b06df3ed380e7ee84981730b2a2908095739d", size = 383384, upload-time = "2026-06-03T15:13:24.203Z" },
+    { url = "https://files.pythonhosted.org/packages/96/d3/3d6b09263d5ebefa30b7af9829e81592397ce2c35bf63712c8bbc704220e/quater-0.1.0b1-cp311-abi3-win_amd64.whl", hash = "sha256:27077c16dd37158625096e1efffa877d213dac8c133f72e6f5ca4f0842c9b480", size = 282274, upload-time = "2026-06-03T15:13:25.562Z" },
 ]
 
 [[package]]

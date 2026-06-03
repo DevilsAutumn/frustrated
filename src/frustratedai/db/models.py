@@ -1,3 +1,12 @@
+"""SQLAlchemy 2.0 ORM models.
+
+These use the typed ``Mapped[...] = mapped_column(...)`` style so every column
+and query expression is fully understood by static type checkers. API
+request/response shapes live separately as ``msgspec`` structs in
+:mod:`frustratedai.schemas`, because Quater serializes responses with ``msgspec``
+natively.
+"""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -8,7 +17,11 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def utc_now() -> datetime:
-    return datetime.now(UTC).replace(microsecond=0)
+    # Keep microsecond precision: the feed orders by (created_at, id), and id is
+    # a random UUID, so truncating to whole seconds makes posts created in the
+    # same second sort randomly (and a burst can hide newer entries behind the
+    # 40-item limit). Sub-second timestamps give the feed a real "newest first".
+    return datetime.now(UTC)
 
 
 def new_id() -> str:
@@ -45,6 +58,7 @@ class AuthSession(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     user: Mapped[User] = relationship(back_populates="sessions")
 

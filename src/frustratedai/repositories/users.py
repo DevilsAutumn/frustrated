@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from datetime import datetime
+
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from frustratedai.core.security import hash_token
-from frustratedai.db.models import AuthSession, User
+from frustratedai.db.models import AuthSession, User, utc_now
 
 
 class UserRepository:
@@ -32,12 +34,22 @@ class UserRepository:
         result = await self.session.execute(
             select(User)
             .join(AuthSession, AuthSession.user_id == User.id)
-            .where(AuthSession.token_hash == hash_token(token))
+            .where(
+                AuthSession.token_hash == hash_token(token),
+                AuthSession.expires_at > utc_now(),
+            )
         )
         return result.scalar_one_or_none()
 
-    async def create_session(self, user_id: str, token: str) -> None:
-        self.session.add(AuthSession(token_hash=hash_token(token), user_id=user_id))
+    async def create_session(self, user_id: str, token: str, expires_at: datetime) -> None:
+        self.session.add(
+            AuthSession(token_hash=hash_token(token), user_id=user_id, expires_at=expires_at)
+        )
+
+    async def delete_session(self, token: str) -> None:
+        await self.session.execute(
+            delete(AuthSession).where(AuthSession.token_hash == hash_token(token))
+        )
 
     async def total_count(self) -> int:
         return int(await self.session.scalar(select(func.count(User.id))) or 0)

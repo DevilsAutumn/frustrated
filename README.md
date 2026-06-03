@@ -9,12 +9,31 @@ normal product UI and also expose useful actions to agents.
 
 ## Stack
 
-- Backend: Quater, SQLAlchemy async ORM, Alembic, PostgreSQL
+- Backend: Quater, SQLAlchemy 2.0 async ORM, Alembic, PostgreSQL
 - Frontend: React, Vite, Tailwind
 - Tooling: `uv` for Python, npm for the frontend
 
 The frontend and backend are deployed separately. The backend does not serve the
 frontend bundle.
+
+## How It Uses Quater
+
+This app leans on Quater's newer building blocks, so it doubles as a worked
+example:
+
+- **One handler, three surfaces.** `share_frustration` and `frustration_stats`
+  are plain HTTP routes flagged `tool=True, cli=True`, so the same code answers
+  the web app, MCP clients, and CLI actions.
+- **Per-surface auth.** A single `auth=[AuthConfig(...)]` list maps the HTTP
+  `api` surface to session-token auth and the `mcp`/`cli` surfaces to agent-token
+  auth. Public routes opt out with `public=True`; nothing is per-route wired.
+- **Resources that depend on resources.** A request opens exactly one database
+  session (a `Resource`); the `AuthService`/`FrustrationService` resources depend
+  on that session, and the authenticator shares it via `request.resolve(...)`.
+  The session commits when the request succeeds and rolls back on error.
+- **Loaded-once user.** The authenticator stashes the signed-in user in
+  `AuthContext.payload`, and protected handlers read it back through a
+  `CurrentUser` resource without a second query.
 
 ## Use The Web App
 
